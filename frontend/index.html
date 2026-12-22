@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Crypto Correlation &amp; Pair Signals</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>Crypto Correlation &amp; Pair Signals</h1>
+      <p class="sub">Correlation of 1h log returns · Binance <span id="quote">USDT</span> pairs · Bollinger Bands 20, 2σ on 1h</p>
+    </div>
+    <div class="refresh">
+      <span id="status-dot" class="dot"></span>
+      <span id="updated">Loading…</span>
+      <button id="refresh-btn" type="button">Refresh now</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Coin picker -->
+    <section class="card">
+      <div class="card-head">
+        <h2>Coins</h2>
+        <div class="picker">
+          <input id="coin-search" list="coin-options" placeholder="Add coin (e.g. PEPE)" autocomplete="off">
+          <datalist id="coin-options"></datalist>
+          <button id="add-coin" type="button">Add</button>
+          <button id="reset-coins" type="button" class="ghost">Reset to defaults</button>
+        </div>
+      </div>
+      <div id="chips" class="chips"></div>
+      <div id="errors" class="errors" hidden></div>
+    </section>
+
+    <!-- Heatmap -->
+    <section class="card">
+      <div class="card-head">
+        <h2>Correlation table</h2>
+        <div class="tabs" role="tablist">
+          <button role="tab" data-window="daily" class="active">Daily <small>24h</small></button>
+          <button role="tab" data-window="weekly">Weekly <small>7d</small></button>
+          <button role="tab" data-window="monthly">Monthly <small>30d</small></button>
+        </div>
+      </div>
+      <div class="legend">
+        <span>−1.00</span><div class="legend-bar"></div><span>+1.00</span>
+        <span class="hint">Click any cell to chart the pair</span>
+      </div>
+      <div class="table-wrap"><table id="heatmap" class="heatmap"></table></div>
+      <div id="tooltip" class="tooltip" hidden></div>
+    </section>
+
+    <!-- Signals -->
+    <section class="card">
+      <div class="card-head">
+        <h2>Pair signals</h2>
+        <form id="thresholds" class="thresholds">
+          <label>Min corr <input type="number" name="min_corr" step="0.05" min="-1" max="1" value="0.7"></label>
+          <label>Upper %B ≥ <input type="number" name="upper" step="0.05" value="0.95"></label>
+          <label>Lower %B ≤ <input type="number" name="lower" step="0.05" value="0.05"></label>
+          <label>Middle 0.5 ± <input type="number" name="mid_tol" step="0.05" min="0" max="0.5" value="0.1"></label>
+          <label><input type="checkbox" name="include_middle" checked> Include middle-line setups</label>
+          <span class="muted">uses the <b id="sig-window">Daily</b> correlation</span>
+        </form>
+      </div>
+      <p class="muted small">Correlated pair that has moved apart on the Bollinger Bands: upper vs lower band, upper band vs middle line,
+        or middle line vs lower band. <b>Short</b> the coin that is higher in its bands, <b>long</b> the lower one,
+        close both when they are back together at the middle line.</p>
+      <table class="signals">
+        <thead><tr><th>Setup</th><th>Pair</th><th>Corr</th><th>Short</th><th>%B</th><th>Long</th><th>%B</th><th></th></tr></thead>
+        <tbody id="signals-body"></tbody>
+      </table>
+    </section>
+
+    <!-- Pair chart -->
+    <section class="card" id="pair-card" hidden>
+      <div class="card-head">
+        <h2 id="pair-title">Pair</h2>
+        <div id="pair-corr" class="pair-corr"></div>
+      </div>
+      <div class="pb-head">
+        <h3>%B of both coins</h3>
+        <div class="series-legend" id="pb-legend"></div>
+      </div>
+      <p class="muted small">1 = upper band, 0.5 = middle band (mean), 0 = lower band. Divergence is one line near 1 while the other is near 0.</p>
+      <div id="chart-pb" class="chart chart-sm"></div>
+      <div class="pair-grid">
+        <div><h3 id="chart-a-title"></h3><div id="chart-a" class="chart"></div></div>
+        <div><h3 id="chart-b-title"></h3><div id="chart-b" class="chart"></div></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="muted small">Market data: Binance public API, fetched by your browser. Your coin list is saved in this browser. For research only — not financial advice.</footer>
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
