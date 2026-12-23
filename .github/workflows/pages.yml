@@ -23,15 +23,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - name: Engine tests (JavaScript)
-        run: node --test tests/engine.test.js
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-      - name: Analytics tests (Python)
-        run: |
-          pip install -r requirements.txt
-          pytest -q
+      - name: Tests
+        run: node --test "tests/*.test.js"
 
   deploy:
     needs: test

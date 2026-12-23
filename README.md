@@ -1,73 +1,58 @@
-# Crypto Correlation & Pair Signals
+# Breakout Signals for Bybit
 
-A web dashboard for a crypto pair-trading strategy.
+Daily buy and short signals for Bybit USDT coins, with an exit level and position size for each one.
 
 **Live site:** https://ndzicyril501-max.github.io/PairTrading/
 
-It shows:
+## The rules
 
-1. A **correlation table** (heatmap) of the coins you pick, with **Daily (24h)**, **Weekly (7d)** and **Monthly (30d)** tabs.
-2. A **pair-signals panel**. It lists correlated pairs that have moved apart on their 1h Bollinger Bands: upper band vs lower band, upper band vs middle line, or middle line vs lower band. The suggested trade is to **short** the coin that is higher in its bands, **long** the lower one, and close both when they are back together at the middle line.
-3. A **pair chart** with each coin's %B and 1h candles with Bollinger Bands. Click any heatmap cell or a signal's *Chart* button to open it.
+Decisions use finished daily candles (00:00 UTC) and trade at the next open.
 
-Data comes from Binance's public market-data API, so no API key is needed. It refreshes every 5 minutes.
-
-## How it is hosted
-
-The page is a **static site**: your browser fetches the Binance data and does all the maths in `frontend/engine.js`, so it needs no server. Every push to `main` runs the tests and publishes `frontend/` to GitHub Pages (`.github/workflows/pages.yml`). Your coin list is saved in your browser's local storage.
-
-To open a pair directly, use a link such as `…/PairTrading/#pair=BTC-ETH`.
-
-## Run it locally
-
-Any static file server works, for example `python -m http.server` in `frontend/`, then open http://localhost:8000.
-
-### Optional: Python version
-
-`backend/` has the same calculations in Python with a JSON API (`/api/correlations`, `/api/signals`, `/api/pair`, and others). It's useful for scripts, and it serves the same page.
-
-```bash
-python -m venv .venv
-.venv\Scripts\activate            # Windows  (macOS/Linux: source .venv/bin/activate)
-pip install -r requirements.txt
-uvicorn backend.app:app --port 8000
-```
-
-Open http://localhost:8000.
-
-### Tests
-
-```bash
-node --test tests/engine.test.js   # browser engine
-pytest                             # Python analytics
-```
-
-## How the numbers are calculated
-
-| Item | Definition |
+| | Rule |
 |---|---|
-| Correlation | Pearson correlation of **hourly log returns**: 24 for Daily, 168 for Weekly, 720 for Monthly. Returns are used instead of raw prices because two coins that are both trending would otherwise look correlated. A cell shows **–** when the two coins have less than half the window of history in common. |
-| Bollinger Bands | 20-period SMA ± 2 standard deviations on 1h closes |
-| %B | (close − lower) / (upper − lower). 1 = upper band, 0.5 = middle band, 0 = lower band. It can go above 1 or below 0. |
-| Signal | corr ≥ *Min corr*, and the two coins sit at different Bollinger lines. **Short** the coin with the higher %B and **long** the one with the lower %B. Close both when they are back together at the middle line. |
-| Setups | **Upper ↔ Lower**: one coin's %B ≥ *Upper* and the other's ≤ *Lower*. This is the strongest setup and is listed first. **Upper ↔ Middle** / **Middle ↔ Lower**: one coin is at an outer band and the other is at its middle line (%B within 0.5 ± *Middle*). Untick *Include middle-line setups* to show only Upper ↔ Lower. All thresholds can be changed in the page. |
+| Direction | Bitcoin above its 100-day average: buys only. Below: shorts only. |
+| Coins | The 20 most traded crypto coins (30-day average), at least 60 days old, no stablecoins |
+| Buy | The close is the highest of the last 20 days, and the coin was not already in an upward breakout |
+| Short | The close is the lowest of the last 20 days, and the coin was not already in a downward breakout |
+| Exit | A daily close beyond a trailing level, 3 average daily ranges from the best close |
+| Size | 1/20 of the account, reduced for coins that move more than 40% a year |
 
-## Settings
+## Results
 
-For the website, edit `CONFIG` at the top of `frontend/engine.js`. For the Python version, edit `backend/config.py` or set environment variables:
+Simulated, after 0.1% per order and 0.04% a day for funding:
 
-- `REFRESH_SECONDS`: how often data is refreshed (default `300`)
-- `BINANCE_BASE_URLS`: Binance hosts to try, comma-separated. The default is `https://data-api.binance.vision,https://api.binance.com`. If your region is blocked (HTTP 451/403), point this at a host that works for you.
-- `QUOTE_ASSET`: the quote currency (default `USDT`)
+| Period | Purpose | Per year | Worst drop |
+|---|---|---|---|
+| 2018-2022 | Used to choose the rules | 27.2% | 16.0% |
+| 2023-2024 | First check | 13.3% | 20.1% |
+| 2025 to 22 December 2026 | Final check | 5.7% | 13.5% |
 
-In the Python version, the coin list is saved in `data/watchlist.json`. If Binance is blocked in your region (HTTP 451/403), the website shows a "could not reach Binance" error.
+The edge is modest and four unseen years cannot rule out luck. Things to know:
 
-## Layout
+- 12 nearby settings all made money since 2023, between 3.8% and 9.4% a year. These rules are at the top of that range.
+- Since 2023, buys alone made 11.3% a year and shorts lost 1.8% a year.
+- Stop orders at the exit level cut returns roughly in half compared with exiting at the daily close.
+- Equal position sizes made about 2% a year instead of 11% (2023-2026, before the higher funding cost was applied).
+- 2018-2022 uses Binance prices because Bybit had about 10 coins in 2021. Removed coins are included, but Bybit's list of them is not complete.
+
+Also tested and rejected: Bollinger Band pairs (this project's first version), price-ratio reversion, dip buying and weekly momentum ranking.
+
+## Files
 
 ```
-backend/   config.py, binance_client.py, analytics.py (pure maths), store.py (cache + refresh loop), app.py (API)
-frontend/  index.html, styles.css, app.js (UI), engine.js (data + maths in the browser)
-tests/     engine.test.js, test_analytics.py
+frontend/   strategy.js (rules and simulation), bybit.js (prices), app.js (page), track.json (published results)
+research/   download.js (price history), run.js (rebuilds track.json)
+tests/      strategy.test.js
 ```
 
-*For research only. This is not financial advice. Correlation can break down, and diverged pairs can keep diverging.*
+The page has no server. It loads Bybit's public prices in your browser and saves your settings and trades there. It never places orders. The live page loads the 200 busiest coins, so a signal can occasionally differ from the research, which uses every coin.
+
+```bash
+python -m http.server --directory frontend     # run locally: http://localhost:8000
+node --test "tests/*.test.js"                  # tests
+node research/download.js && node research/run.js   # rebuild the results (about a minute)
+```
+
+Every push to `main` runs the tests and publishes `frontend/` to GitHub Pages.
+
+*Not financial advice. You can lose money, and a short can lose more than its amount.*
